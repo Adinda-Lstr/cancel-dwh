@@ -82,6 +82,7 @@ df = data.filter_frame(orders, f)
 df_all_events = data.filter_frame(orders, {**f, "event": []})  # halaman event membandingkan semua kategori
 cat_df = data.filter_frame(cats, f)
 
+st.markdown(f'<div class="kicker">{page}</div>', unsafe_allow_html=True)
 st.title(headline(page, df, df_all_events))
 st.caption(f"Analisis alasan dan pola pembatalan order · Periode {ui.bulan(start)} – {ui.bulan(end)} · {ui.id_num(len(df))} order terpilih dari {ui.id_num(len(orders))}")
 

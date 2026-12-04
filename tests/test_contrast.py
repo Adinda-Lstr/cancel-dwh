@@ -21,11 +21,12 @@ def ratio(a, b):
 
 
 CHECKS = [
-    ("Teks utama pada panel", ui.TEXT, ui.PANEL, 4.5), ("Teks sekunder pada panel", ui.SUBTEXT, ui.PANEL, 4.5),
-    ("Teks sekunder pada latar", ui.SUBTEXT, ui.BG, 4.5), ("Label insight", ui.TEXT_ACCENT, "#EEF0FF", 4.5),
-    ("Label rekomendasi", ui.TAG2, "#EEF0FF", 4.5), ("Teks utama pada kotak insight", ui.TEXT, "#EEF0FF", 4.5),
-    ("Batang koral (di atas rata-rata)", ui.PRIMARY, ui.PANEL, 3.0), ("Batang/penanda indigo", ui.CYAN, ui.PANEL, 3.0),
-    ("Batang biru", ui.BLUE, ui.PANEL, 3.0), ("Garis tren mint", ui.LIME, ui.PANEL, 3.0),
+    ("Teks utama pada kartu", ui.TEXT, ui.PANEL, 4.5), ("Teks sekunder pada kartu", ui.SUBTEXT, ui.PANEL, 4.5),
+    ("Teks sekunder pada latar", ui.SUBTEXT, ui.BG, 4.5), ("Teks utama pada latar", ui.TEXT, ui.BG, 4.5),
+    ("Label insight (indigo)", ui.TEXT_ACCENT, ui.PANEL, 4.5), ("Label rekomendasi (hijau tua)", ui.TAG2, ui.PANEL, 4.5),
+    ("Batang pink (di atas rata-rata)", ui.PRIMARY, ui.PANEL, 3.0), ("Batang/penanda indigo", ui.CYAN, ui.PANEL, 3.0),
+    ("Batang biru", ui.BLUE, ui.PANEL, 3.0), ("Batang ungu (Sistem)", ui.PURPLE, ui.PANEL, 3.0),
+    ("Garis tren", ui.LIME, ui.PANEL, 3.0), ("Batang hijau (Penjual)", ui.GOOD, ui.PANEL, 3.0),
     ("Batang netral/sampel kecil (MUTED)", ui.MUTED, ui.PANEL, 3.0),
 ]
 

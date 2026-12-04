@@ -5,16 +5,16 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-# Palet terang: indigo = identitas, koral = risiko / di atas rata-rata, mint = baik / tren.
-BG, PANEL, TEXT, SUBTEXT = "#F4F5FA", "#FFFFFF", "#111827", "#5B6475"
-CYAN, BLUE, LIME, GOOD = "#5B4EF5", "#2F80ED", "#0F9F85", "#0F9F85"   # nama lama dipertahankan agar halaman tidak perlu diubah
+# Palet pastel biru-ungu (mengikuti referensi desain): indigo = identitas, pink = risiko / di atas rata-rata, hijau = baik.
+BG, PANEL, TEXT, SUBTEXT = "#EEF1FF", "#F4F5FF", "#1F2347", "#5B6485"
+CYAN, BLUE, PURPLE, LIME, GOOD = "#4B5BE8", "#3B82F6", "#8B5CF6", "#5B6CF2", "#0C9A80"   # CYAN = indigo (nama lama dipertahankan)
 TAG2 = "#0B7A66"         # teks label rekomendasi
-PRIMARY = "#E5533D"      # koral: pembatalan tinggi / di atas rata-rata
-TEXT_ACCENT = "#4F46E5"  # teks label insight
+PRIMARY = "#EC4899"      # pink: pembatalan tinggi / di atas rata-rata
+TEXT_ACCENT = "#4B5BE8"  # teks label insight
 DARK = TEXT              # garis referensi
-SLATE, MUTED = "#64748B", "#7D8BB0"
-GRID = "rgba(100,116,139,.18)"
-ACTOR_COLORS = {"Pembeli": CYAN, "Sistem": BLUE, "Penjual": GOOD}
+SLATE, MUTED = "#64748B", "#7384C4"
+GRID = "rgba(100,116,139,.16)"
+ACTOR_COLORS = {"Pembeli": CYAN, "Sistem": PURPLE, "Penjual": GOOD}
 BACA_RATE = ("Panjang batang = cancel rate, yaitu persen order yang dibatalkan pada kelompok itu. Angka \"... order\" di kanan = jumlah order "
              "kelompok itu; makin sedikit order, makin lemah untuk disimpulkan. Garis putus-putus = rata-rata seluruh order, dan batang koral "
              "berada di atasnya.")
@@ -47,53 +47,76 @@ def bulan(d, full=False):
 def style():
     st.markdown("""
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
       html, body, [class*="css"], .stMarkdown {font-family: 'Plus Jakarta Sans', sans-serif;}
-      .stApp {background: #F4F5FA;}
+      .stApp {background: radial-gradient(900px 520px at 8% 0%, #DCE3FF 0%, transparent 62%),
+                          radial-gradient(800px 600px at 100% 28%, #E8DEFC 0%, transparent 62%),
+                          radial-gradient(760px 520px at 30% 100%, #DCEBFF 0%, transparent 62%), #EEF1FF;
+              background-attachment: fixed;}
       .block-container {padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1320px;}
-      h1 {font-size: 1.7rem !important; font-weight: 700 !important; margin-bottom: .1rem; color: #111827;}
-      [data-testid="stSidebar"] {background: #FFFFFF; border-right: 1px solid #E8EAF3;}
-      [data-testid="stSidebarNavLink"] {border-radius: 10px;}
-      .kpi {position: relative; min-height: 164px; height: 164px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E8EAF3; border-radius: 16px;
-            padding: 16px 18px 12px; box-shadow: 0 2px 14px rgba(17,24,39,.06);}
-      .kpi::before {content: ""; position: absolute; left: 18px; top: 0; width: 36px; height: 4px; border-radius: 0 0 4px 4px; background: var(--accent);}
-      .kpi .label {font-size: .84rem; font-weight: 600; color: #111827; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-      .kpi .value {font-size: 1.7rem; font-weight: 700; line-height: 1.4; white-space: nowrap; color: #111827;}
-      .kpi .value small {font-size: .95rem; font-weight: 600; color: #5B6475; margin-left: 4px;}
+      h1 {font-size: 1.85rem !important; font-weight: 800 !important; margin-bottom: .1rem; color: #1F2347;}
+      .kicker {font-size: .85rem; font-weight: 600; color: #5B6485; margin-bottom: .1rem;}
+      [data-testid="stSidebar"], [data-testid="stSidebar"] > div {background: rgba(255,255,255,.62) !important; backdrop-filter: blur(16px);}
+      [data-testid="stSidebar"] {border-right: 1px solid rgba(255,255,255,.85);}
+      [data-testid="stSidebarNavLink"] {border-radius: 12px;}
+      [data-testid="stSidebarNavLink"][aria-current="page"] {background: #E3E7FF !important; font-weight: 700;}
+      .kpi {position: relative; min-height: 196px; height: 196px; box-sizing: border-box; background: rgba(255,255,255,.74);
+            backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9); border-radius: 20px; padding: 16px 18px 12px;
+            box-shadow: 0 8px 30px rgba(79,91,240,.10);}
+      .kpi.noico {min-height: 150px; height: 150px;}
+      .kpi .ico {width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 8px;
+                 background: #E8EBFF; background: color-mix(in srgb, var(--accent) 14%, white); color: var(--accent);}
+      .kpi .ico svg {width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;}
+      .kpi .label {font-size: .84rem; font-weight: 600; color: #1F2347; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+      .kpi .value {font-size: 1.7rem; font-weight: 800; line-height: 1.4; white-space: nowrap; color: #1F2347;}
+      .kpi .value small {font-size: .95rem; font-weight: 600; color: #5B6485; margin-left: 4px;}
       .kpi.long .value {font-size: 1.1rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; padding-top: .2rem;}
-      .kpi .sub {font-size: .78rem; color: #5B6475; line-height: 1.35;}
-      .kpi .bar {height: 6px; border-radius: 3px; background: #E8EAF3; margin: 2px 0 8px; overflow: hidden;}
+      .kpi .bar {height: 6px; border-radius: 3px; background: rgba(100,116,139,.18); margin: 2px 0 8px; overflow: hidden;}
       .kpi .bar i {display: block; height: 100%; border-radius: 3px;}
       .kpi .bar.off {visibility: hidden;}
-      .ptitle {font-weight: 700; font-size: 1rem; margin: .5rem 0 .35rem; color: #111827;}
-      .ptitle::before {content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #5B4EF5;}
-      [data-testid="stPlotlyChart"] {background: #FFFFFF; border: 1px solid #E8EAF3; border-radius: 16px; padding: 0; overflow: hidden;
-                                     box-shadow: 0 2px 14px rgba(17,24,39,.06);}
-      .lg span {margin-right: 16px; font-size: .85rem; color: #5B6475;}
+      .kpi .sub {font-size: .78rem; color: #5B6485; line-height: 1.35;}
+      .ptitle {font-weight: 700; font-size: 1rem; margin: .5rem 0 .35rem; color: #1F2347;}
+      .ptitle::before {content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #4B5BE8;}
+      [data-testid="stPlotlyChart"] {background: rgba(255,255,255,.74); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9);
+                                     border-radius: 20px; padding: 0; overflow: hidden; box-shadow: 0 8px 30px rgba(79,91,240,.10);}
+      .lg span {margin-right: 16px; font-size: .85rem; color: #5B6485;}
       .lg i {display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px;}
-      .insight {background: #EEF0FF; border: 1px solid #DDE0FA; border-left: 4px solid #5B4EF5; border-radius: 16px;
-                padding: 6px 20px 14px; margin: 1.3rem 0 .8rem;}
-      .insight .row {display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin-top: .65rem; font-size: .93rem; line-height: 1.5; color: #111827;}
-      .insight .tag {font-weight: 700; color: #4F46E5;}
+      .insight {background: rgba(255,255,255,.78); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9);
+                border-left: 4px solid #4B5BE8; border-radius: 20px; padding: 6px 20px 14px; margin: 1.3rem 0 .8rem;
+                box-shadow: 0 8px 30px rgba(79,91,240,.10);}
+      .insight .row {display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin-top: .65rem; font-size: .93rem; line-height: 1.5; color: #1F2347;}
+      .insight .tag {font-weight: 700; color: #4B5BE8;}
       .insight .row:last-child .tag {color: #0B7A66;}
-      .insight summary {cursor: pointer; color: #5B6475; font-size: .85rem; margin-top: .6rem;}
-      [data-testid="stExpander"] details {background: #FFFFFF; border: 1px solid #E8EAF3; border-radius: 16px;}
-      .baca {font-size: .82rem; color: #5B6475; line-height: 1.5; margin: .55rem .2rem .2rem;}
-      .note {font-size: .8rem; color: #5B6475; margin-top: .9rem;}
+      .baca {font-size: .82rem; color: #5B6485; line-height: 1.5; margin: .55rem .2rem .2rem;}
+      [data-testid="stExpander"] details {background: rgba(255,255,255,.74); border: 1px solid rgba(255,255,255,.9); border-radius: 20px;}
       [data-baseweb="tab-border"] {display: none !important;}
       [data-baseweb="tab-list"] {width: fit-content !important; max-width: 100%;}
       [data-testid="stMain"] [data-testid="stVerticalBlock"] {gap: 1.25rem;}
       [data-testid="stCaptionContainer"] {margin-bottom: .5rem;}
+      .note {font-size: .8rem; color: #5B6485; margin-top: .9rem;}
     </style>""", unsafe_allow_html=True)
 
 
-def kpi(col, label, value, sub="", accent=PRIMARY, unit="", ring=None):
-    """Kartu KPI. Jika ring (0-100) diisi, bar tipis di bawah angka menunjukkan persentasenya."""
+ICONS = {  # ikon garis sederhana (viewBox 24x24); dicari dari label kartu
+    "cart": '<path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.2a1 1 0 0 0 1-.8L19 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+    "ban": '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    "percent": '<path d="M5 19L19 5"/><circle cx="7.5" cy="7.5" r="2.3"/><circle cx="16.5" cy="16.5" r="2.3"/>',
+    "coins": '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+    "shield": '<path d="M12 3l7 3v5c0 4.4-3 8.2-7 10-4-1.8-7-5.6-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+}
+LABEL_ICON = {"Total order": "cart", "Order batal": "ban", "Cancel rate": "percent", "Est. revenue hilang": "coins",
+              "Dapat dicegah": "shield", "Dapat dicegah penjual": "shield", "Di luar kendali penjual": "shield"}
+
+
+def kpi(col, label, value, sub="", accent=PRIMARY, unit="", ring=None, icon=None):
+    """Kartu KPI bergaya kartu kaca. ring (0-100) menampilkan bar tipis persentase; ikon dicari dari label bila icon kosong."""
     p = 0.0 if ring is None else max(0.0, min(float(ring), 100.0))
     bar = f'<div class="bar{"" if ring is not None else " off"}"><i style="width:{p:.1f}%;background:{accent}"></i></div>'
+    key = icon or LABEL_ICON.get(label)
+    ico = f'<div class="ico"><svg viewBox="0 0 24 24">{ICONS[key]}</svg></div>' if key in ICONS else ""
     u = f"<small>{unit}</small>" if unit else ""
-    long = " long" if len(str(value)) > 12 else ""   # teks panjang (mis. nama file) boleh turun baris
-    col.markdown(f'<div class="kpi{long}" style="--accent:{accent}"><div class="label">{label}</div>'
+    cls = ("" if ico else " noico") + (" long" if len(str(value)) > 12 else "")   # teks panjang (mis. nama file) boleh turun baris
+    col.markdown(f'<div class="kpi{cls}" style="--accent:{accent}">{ico}<div class="label">{label}</div>'
                  f'<div class="value">{value}{u}</div>{bar}<div class="sub">{sub}</div></div>', unsafe_allow_html=True)
 
 

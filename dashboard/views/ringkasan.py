@@ -30,7 +30,7 @@ def render(df):
         fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=.12, row_heights=[.42, .58],
                             subplot_titles=("Volume order per bulan", "Cancel rate per bulan"))
         fig.add_bar(x=monthly["label"], y=monthly["orders"], marker_color=ui.MUTED, showlegend=False, row=1, col=1)
-        fig.add_scatter(x=monthly["label"], y=monthly["cr"], mode="lines+markers", line=dict(color=ui.LIME, width=3),
+        fig.add_scatter(x=monthly["label"], y=monthly["cr"], mode="lines+markers", line=dict(color=ui.LIME, width=3), fill="tozeroy", fillcolor="rgba(91,108,242,.12)",
                         showlegend=False, row=2, col=1)
         fig.add_hline(y=cr, line_dash="dash", line_color=ui.TEXT, opacity=.6, row=2, col=1,
                       annotation_text=f"Rata-rata {ui.pct(cr)}", annotation_position="top right")

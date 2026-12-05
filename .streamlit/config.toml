@@ -10,4 +10,4 @@ font = "sans serif"
 toolbarMode = "minimal"
 
 [server]
-headless = false
+headless = true

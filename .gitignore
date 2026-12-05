@@ -6,3 +6,6 @@ logs/*.log
 backup/*.dump
 .DS_Store
 desktop.ini
+
+.streamlit/secrets.toml
+*.dump

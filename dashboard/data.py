@@ -1,4 +1,4 @@
-"""Akses data: dashboard HANYA membaca schema mart (user dashboard_user, hak baca saja)."""
+﻿"""Akses data: dashboard HANYA membaca schema mart (user dashboard_user, hak baca saja)."""
 import os
 
 import pandas as pd
@@ -10,17 +10,33 @@ from sqlalchemy.engine import URL
 load_dotenv()
 
 
+def _cfg(name, default=None):
+    """Baca pengaturan dari variabel lingkungan/.env (lokal) atau st.secrets (Streamlit Community Cloud)."""
+    value = os.getenv(name)
+    if value is None:
+        try:
+            value = st.secrets.get(name)
+        except Exception:  # tidak ada secrets.toml saat dijalankan lokal
+            value = None
+    if value is None:
+        if default is None:
+            raise KeyError(f"Pengaturan {name} belum diisi (di .env atau secrets)")
+        return default
+    return str(value)
+
+
 @st.cache_resource
 def get_engine():
     url = URL.create(
         "postgresql+psycopg2",
-        username=os.getenv("DASHBOARD_DB_USER", "dashboard_user"),
-        password=os.environ["DWH_ANALYST_PASSWORD"],
-        host=os.getenv("POSTGRES_HOST", "localhost"),
-        port=int(os.getenv("POSTGRES_PORT", "5432")),
-        database=os.environ["POSTGRES_DB"],
+        username=_cfg("DASHBOARD_DB_USER", "dashboard_user"),
+        password=_cfg("DWH_ANALYST_PASSWORD"),
+        host=_cfg("POSTGRES_HOST", "localhost"),
+        port=int(_cfg("POSTGRES_PORT", "5432")),
+        database=_cfg("POSTGRES_DB"),
+        query={"sslmode": _cfg("POSTGRES_SSLMODE", "prefer")},
     )
-    return create_engine(url, pool_pre_ping=True)
+    return create_engine(url, pool_pre_ping=True, pool_recycle=300)
 
 
 @st.cache_data(ttl=600, show_spinner=False)

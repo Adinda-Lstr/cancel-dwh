@@ -12,11 +12,11 @@ digraph G {
   edge [fontname="Helvetica", fontsize=10, color="#7C93B2", fontcolor="#5B6475"];
   csv  [label="CSV mentah\\nall_months_clean.csv\\n(24 file bulanan)"];
   stg  [label="stg.stg_order_raw\\nStaging (salinan apa adanya)"];
-  ref  [label="ref\\nkamus status, alasan,\\nkurir, bayar, event, libur", fillcolor="#FEF3C7"];
+  ref  [label="ref\\nkamus status, alasan,\\nkurir, bayar, event, libur", fillcolor="#F7EBCB"];
   dw   [label="dw\\nfact_order · fact_order_category\\nfact_daily_cancel_snapshot\\n+ 9 dimensi"];
   mart [label="mart\\n13 view KPI"];
-  dash [label="Dashboard\\nStreamlit", fillcolor="#E0E7FF"];
-  etl  [label="etl\\netl_batch · etl_log · etl_reject\\n(audit trail)", fillcolor="#DCFCE7"];
+  dash [label="Dashboard\\nStreamlit", fillcolor="#DCEBF5"];
+  etl  [label="etl\\netl_batch · etl_log · etl_reject\\n(audit trail)", fillcolor="#E3F1EC"];
   csv -> stg [label="Extract"];
   stg -> dw  [label="Transform + Load"];
   ref -> dw  [label="pemetaan"];
@@ -44,6 +44,14 @@ def render(orders):
         row = val[(val["lapisan"] == layer) & (val["pemeriksaan"] == name)]
         return _num(row["acuan_csv"].iloc[0]) if len(row) else float("nan")
 
+    if not val.empty:
+        passed = int((val["hasil"] == "LULUS").sum())
+        k1, k2, k3 = st.columns(3)
+        ui.kpi(k1, "Pemeriksaan validasi lulus", f"{passed} dari {len(val)}", "angka dashboard sama dengan data sumber",
+               ui.GOOD if passed == len(val) else ui.PRIMARY, icon="shield")
+        ui.kpi(k2, "Validasi terakhir dijalankan", f"{pd.Timestamp(val['logged_at'].iloc[0]):%d-%m-%Y}", f"batch {int(val['batch_id'].iloc[0])}", ui.BLUE, icon="percent")
+        ui.kpi(k3, "Order di dashboard", ui.id_num(n), "sama dengan data mart", ui.CYAN, icon="cart")
+
     st.markdown("#### 1. Rekonsiliasi: dashboard = data mart = acuan CSV")
     items = [("Jumlah order", n, mart["o"], ref("DWH fact_order", "Jumlah order"), 0),
              ("Order batal", batal, mart["b"], ref("DWH fact_order", "Order batal"), 0),
@@ -58,7 +66,7 @@ def render(orders):
     st.caption("Angka dashboard tanpa filter dihitung dari v_order_flat, lalu dibandingkan dengan v_kpi_monthly dan dengan angka "
                "yang dihitung ulang dari CSV oleh `python -m etl.validate`.")
 
-    with st.expander("2. Hasil validasi ETL terakhir"):
+    with st.expander("2. Hasil validasi ETL terakhir", expanded=True):
         if val.empty:
             st.info("Belum ada hasil validasi. Jalankan: python -m etl.validate")
         else:
@@ -72,7 +80,7 @@ def render(orders):
                                           "aktual": "Aktual", "hasil": "Hasil"}),
                          hide_index=True, width="stretch", height=280)
 
-    with st.expander("3. Jejak proses ETL (audit trail)"):
+    with st.expander("3. Jejak proses ETL (audit trail)", expanded=True):
         runs = data.query("SELECT batch_id, started_at, durasi_detik, triggered_by, status, order_dimuat, baris_ditolak, peringatan "
                           "FROM mart.v_etl_runs ORDER BY batch_id DESC LIMIT 10")
         st.dataframe(runs.rename(columns={"batch_id": "Batch", "started_at": "Mulai", "durasi_detik": "Durasi (dtk)",
@@ -80,10 +88,10 @@ def render(orders):
                                           "baris_ditolak": "Ditolak", "peringatan": "Peringatan"}),
                      hide_index=True, width="stretch")
 
-    with st.expander("4. Data lineage"):
+    with st.expander("4. Data lineage", expanded=True):
         st.graphviz_chart(LINEAGE, width="stretch")
 
-    with st.expander("5. Telusuri angka ke file sumber"):
+    with st.expander("5. Telusuri angka ke file sumber", expanded=True):
         month = st.selectbox("Pilih bulan", sorted(orders["order_month"].unique()),
                              format_func=lambda d: ui.bulan(pd.Timestamp(d), True), key="trace_month")
         m = orders[orders["order_month"] == month]
@@ -100,7 +108,7 @@ def render(orders):
                                                "total_pembayaran": "Total bayar", "source_file": "File sumber", "batch_id": "Batch"})),
                      hide_index=True, width="stretch")
 
-    with st.expander("6. Catatan kualitas data"):
+    with st.expander("6. Catatan kualitas data", expanded=True):
         q1 = int(orders["is_time_missing"].sum())
         q2 = int(orders["is_weight_outlier"].sum())
         q3 = int(((orders["status_name"] == "Selesai") & (orders["total_pembayaran"] == 0)).sum())

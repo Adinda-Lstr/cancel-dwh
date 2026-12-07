@@ -51,7 +51,9 @@ def render(df, cat_df):
     with tab_ship:
         a, b = st.columns(2)
         min_n = a.slider("Minimum order per layanan", 20, 500, 150, 10, key="min_ship")
-        incl = b.checkbox("Sertakan kurir 'Tidak Tercatat'", value=False, key="incl_unrec")
+        incl = b.toggle("Sertakan kurir 'Tidak Tercatat'", value=False, key="incl_unrec")
+        if incl:
+            st.caption("Ditampilkan juga order tanpa kurir (seluruhnya berstatus Batal).")
         d = df if incl else df[df["courier"] != "Tidak Tercatat"]
         d = d.assign(layanan=d["courier"] + " · " + d["service_class"])
         g = _rate_table(d, "layanan")

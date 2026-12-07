@@ -5,16 +5,15 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-# Palet pastel biru-ungu (mengikuti referensi desain): indigo = identitas, pink = risiko / di atas rata-rata, hijau = baik.
-BG, PANEL, TEXT, SUBTEXT = "#EEF1FF", "#F4F5FF", "#1F2347", "#5B6485"
-CYAN, BLUE, PURPLE, LIME, GOOD = "#4B5BE8", "#3B82F6", "#8B5CF6", "#5B6CF2", "#0C9A80"   # CYAN = indigo (nama lama dipertahankan)
-TAG2 = "#0B7A66"         # teks label rekomendasi
-PRIMARY = "#EC4899"      # pink: pembatalan tinggi / di atas rata-rata
-TEXT_ACCENT = "#4B5BE8"  # teks label insight
-DARK = TEXT              # garis referensi
-SLATE, MUTED = "#64748B", "#7384C4"
-GRID = "rgba(100,116,139,.16)"
-ACTOR_COLORS = {"Pembeli": CYAN, "Sistem": PURPLE, "Penjual": GOOD}
+# Palet "Senja": biru laut tua = identitas, bata = risiko / di atas rata-rata, kabut kebiruan sebagai latar.
+BG, PANEL, TEXT, SUBTEXT = "#EDF1F7", "#FFFFFF", "#15233B", "#51607A"
+BRAND, RISK, OCHRE, LAGOON, MOSS = "#1F5FA8", "#D2462B", "#B87700", "#0E8A9A", "#3B8A5A"
+CYAN, BLUE, LIME, GOOD, PRIMARY, ORANGE = BRAND, LAGOON, BRAND, MOSS, RISK, OCHRE   # nama lama dipertahankan agar halaman tidak perlu diubah
+TEAL, CORAL, SKY, PURPLE, AMBER = BRAND, RISK, LAGOON, LAGOON, OCHRE
+TAG2, TEXT_ACCENT, DARK = "#14663F", "#1F5FA8", TEXT
+SLATE, MUTED = "#64748B", "#7F8CA3"
+GRID = "rgba(21,35,59,.12)"
+ACTOR_COLORS = {"Pembeli": BRAND, "Sistem": OCHRE, "Penjual": MOSS}
 BACA_RATE = ("Panjang batang = cancel rate, yaitu persen order yang dibatalkan pada kelompok itu. Angka \"... order\" di kanan = jumlah order "
              "kelompok itu; makin sedikit order, makin lemah untuk disimpulkan. Garis putus-putus = rata-rata seluruh order, dan batang koral "
              "berada di atasnya.")
@@ -47,53 +46,57 @@ def bulan(d, full=False):
 def style():
     st.markdown("""
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-      html, body, [class*="css"], .stMarkdown {font-family: 'Plus Jakarta Sans', sans-serif;}
-      .stApp {background: radial-gradient(900px 520px at 8% 0%, #DCE3FF 0%, transparent 62%),
-                          radial-gradient(800px 600px at 100% 28%, #E8DEFC 0%, transparent 62%),
-                          radial-gradient(760px 520px at 30% 100%, #DCEBFF 0%, transparent 62%), #EEF1FF;
-              background-attachment: fixed;}
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+      html, body, [class*="css"], .stMarkdown {font-family: 'DM Sans', sans-serif;}
+      .stApp {background: #EDF1F7;}
       .block-container {padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1320px;}
-      h1 {font-size: 1.85rem !important; font-weight: 800 !important; margin-bottom: .1rem; color: #1F2347;}
-      .kicker {font-size: .85rem; font-weight: 600; color: #5B6485; margin-bottom: .1rem;}
-      [data-testid="stSidebar"], [data-testid="stSidebar"] > div {background: rgba(255,255,255,.62) !important; backdrop-filter: blur(16px);}
-      [data-testid="stSidebar"] {border-right: 1px solid rgba(255,255,255,.85);}
-      [data-testid="stSidebarNavLink"] {border-radius: 12px;}
-      [data-testid="stSidebarNavLink"][aria-current="page"] {background: #E3E7FF !important; font-weight: 700;}
-      .kpi {position: relative; min-height: 196px; height: 196px; box-sizing: border-box; background: rgba(255,255,255,.74);
-            backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9); border-radius: 20px; padding: 16px 18px 12px;
-            box-shadow: 0 8px 30px rgba(79,91,240,.10);}
-      .kpi.noico {min-height: 150px; height: 150px;}
-      .kpi .ico {width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 8px;
-                 background: #E8EBFF; background: color-mix(in srgb, var(--accent) 14%, white); color: var(--accent);}
+      h1 {font-family: 'Fraunces', Georgia, serif !important; font-size: 2rem !important; font-weight: 700 !important; letter-spacing: -.01em;
+          margin-bottom: .1rem; color: #15233B;}
+      h1::after {content: ""; display: block; width: 56px; height: 4px; border-radius: 2px; margin-top: .6rem; background: #D2462B;}
+      .kicker {font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1F5FA8; margin-bottom: .1rem;}
+      [data-testid="stSidebar"], [data-testid="stSidebar"] > div {background: #13294B !important;}
+      [data-testid="stSidebar"] :is(span, p, a, label, div, li) {color: #E8EEF7 !important;}
+      [data-testid="stSidebarNavLink"] {border-radius: 10px;}
+      [data-testid="stSidebarNavLink"]:hover {background: rgba(255,255,255,.08) !important;}
+      [data-testid="stSidebarNavLink"][aria-current="page"] {background: #24497E !important; box-shadow: inset 3px 0 0 #F2B84B; font-weight: 700;}
+      .kpi {position: relative; overflow: hidden; min-height: 204px; height: 204px; container-type: inline-size; box-sizing: border-box; padding: 16px 18px 12px 24px;
+            border-radius: 14px; background: #FFFFFF; border: 1px solid #D9E0EA;
+            background: color-mix(in srgb, var(--accent) 12%, white); border: 1px solid color-mix(in srgb, var(--accent) 26%, white);
+            box-shadow: 0 1px 2px rgba(27,42,58,.06);}
+      .kpi::before {content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--accent);}
+      .kpi .ico {width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 8px; color: #FFFFFF; background: var(--accent);}
       .kpi .ico svg {width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;}
-      .kpi .label {font-size: .84rem; font-weight: 600; color: #1F2347; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-      .kpi .value {font-size: 1.7rem; font-weight: 800; line-height: 1.4; white-space: nowrap; color: #1F2347;}
-      .kpi .value small {font-size: .95rem; font-weight: 600; color: #5B6485; margin-left: 4px;}
+      .kpi .label {font-size: .84rem; font-weight: 600; color: #15233B; line-height: 1.25; min-height: 2.5em;}
+      .kpi .value {font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.2rem, 10.5cqw, 1.7rem); font-weight: 700; line-height: 1.4; white-space: nowrap; color: #15233B;}
+      .kpi .value small {font-family: 'DM Sans', sans-serif; font-size: .55em; font-weight: 600; color: #51607A; margin-left: 4px;}
       .kpi.long .value {font-size: 1.1rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; padding-top: .2rem;}
-      .kpi .bar {height: 6px; border-radius: 3px; background: rgba(100,116,139,.18); margin: 2px 0 8px; overflow: hidden;}
-      .kpi .bar i {display: block; height: 100%; border-radius: 3px;}
-      .kpi .bar.off {visibility: hidden;}
-      .kpi .sub {font-size: .78rem; color: #5B6485; line-height: 1.35;}
-      .ptitle {font-weight: 700; font-size: 1rem; margin: .5rem 0 .35rem; color: #1F2347;}
-      .ptitle::before {content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #4B5BE8;}
-      [data-testid="stPlotlyChart"] {background: rgba(255,255,255,.74); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9);
-                                     border-radius: 20px; padding: 0; overflow: hidden; box-shadow: 0 8px 30px rgba(79,91,240,.10);}
-      .lg span {margin-right: 16px; font-size: .85rem; color: #5B6485;}
+      .kpi.noico {min-height: 150px; height: 150px;}
+      .kpi .sub {font-size: .78rem; color: #51607A; line-height: 1.35;}
+      .ptitle {font-weight: 700; font-size: 1rem; margin: .5rem 0 .35rem; color: #15233B;}
+      .ptitle::before {content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 2px; background: #D2462B;}
+      [data-testid="stPlotlyChart"] {background: #FFFFFF; border: 1px solid #D9E0EA; border-radius: 14px; padding: 0; overflow: hidden;
+                                     box-shadow: 0 1px 2px rgba(27,42,58,.06);}
+      .lg span {margin-right: 16px; font-size: .85rem; color: #51607A;}
       .lg i {display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px;}
-      .insight {background: rgba(255,255,255,.78); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9);
-                border-left: 4px solid #4B5BE8; border-radius: 20px; padding: 6px 20px 14px; margin: 1.3rem 0 .8rem;
-                box-shadow: 0 8px 30px rgba(79,91,240,.10);}
-      .insight .row {display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin-top: .65rem; font-size: .93rem; line-height: 1.5; color: #1F2347;}
-      .insight .tag {font-weight: 700; color: #4B5BE8;}
-      .insight .row:last-child .tag {color: #0B7A66;}
-      .baca {font-size: .82rem; color: #5B6485; line-height: 1.5; margin: .55rem .2rem .2rem;}
-      [data-testid="stExpander"] details {background: rgba(255,255,255,.74); border: 1px solid rgba(255,255,255,.9); border-radius: 20px;}
-      [data-baseweb="tab-border"] {display: none !important;}
-      [data-baseweb="tab-list"] {width: fit-content !important; max-width: 100%;}
+      .insight {background: #FFFFFF; border: 1px solid #D9E0EA; border-left: 5px solid #1F5FA8; border-radius: 14px;
+                padding: 6px 20px 14px; margin: 1.3rem 0 .8rem; box-shadow: 0 1px 2px rgba(27,42,58,.06);}
+      .insight .row {display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin-top: .65rem; font-size: .93rem; line-height: 1.5; color: #15233B;}
+      .insight .tag {font-weight: 700; color: #1F5FA8;}
+      .insight .row:first-child span:last-child {font-weight: 600; font-size: 1.02rem;}
+      .insight .row:last-child {background: #E3F1EC; border-radius: 10px; padding: .55rem .75rem; margin-top: .9rem;}
+      .insight .row:last-child .tag {color: #14663F;}
+      .baca {font-size: .82rem; color: #51607A; line-height: 1.5; margin: .55rem .2rem .2rem;}
+      [data-testid="stExpander"] details {background: #FFFFFF; border: 1px solid #D9E0EA; border-radius: 14px;}
+      [data-baseweb="tab-border"], [data-baseweb="tab-highlight"] {display: none !important;}
+      [role="tablist"] {gap: .5rem; width: fit-content !important; max-width: 100%; border-bottom: none !important; box-shadow: none !important;}
+      button[role="tab"] {background: #FFFFFF; border: 1px solid #CBD5E3; border-radius: 999px; padding: .4rem 1.1rem; height: auto;}
+      button[role="tab"][aria-selected="true"] {background: #1F5FA8; border-color: #1F5FA8;}
+      button[role="tab"][aria-selected="true"] * {color: #FFFFFF !important; font-weight: 700;}
+      .stButton button {border-radius: 10px; border: 1px solid #1F5FA8; color: #1F5FA8; background: #FFFFFF;}
+      .stButton button:hover {background: #E4EEF9; border-color: #1F5FA8; color: #1F5FA8;}
       [data-testid="stMain"] [data-testid="stVerticalBlock"] {gap: 1.25rem;}
       [data-testid="stCaptionContainer"] {margin-bottom: .5rem;}
-      .note {font-size: .8rem; color: #5B6485; margin-top: .9rem;}
+      .note {font-size: .8rem; color: #51607A; margin-top: .9rem;}
     </style>""", unsafe_allow_html=True)
 
 
@@ -111,7 +114,7 @@ LABEL_ICON = {"Total order": "cart", "Order batal": "ban", "Cancel rate": "perce
 def kpi(col, label, value, sub="", accent=PRIMARY, unit="", ring=None, icon=None):
     """Kartu KPI bergaya kartu kaca. ring (0-100) menampilkan bar tipis persentase; ikon dicari dari label bila icon kosong."""
     p = 0.0 if ring is None else max(0.0, min(float(ring), 100.0))
-    bar = f'<div class="bar{"" if ring is not None else " off"}"><i style="width:{p:.1f}%;background:{accent}"></i></div>'
+    bar = ""  # bar persentase dihapus agar semua kartu konsisten
     key = icon or LABEL_ICON.get(label)
     ico = f'<div class="ico"><svg viewBox="0 0 24 24">{ICONS[key]}</svg></div>' if key in ICONS else ""
     u = f"<small>{unit}</small>" if unit else ""
@@ -135,7 +138,7 @@ def legend(items):
 def tidy(fig, height=340):
     m = fig.layout.margin
     fig.update_layout(height=height, margin=dict(l=16, t=36, b=34, r=m.r if m.r is not None else 16),
-                      font=dict(size=12, color=TEXT, family="Plus Jakarta Sans, sans-serif"), separators=",.",
+                      font=dict(size=12, color=TEXT, family="DM Sans, sans-serif"), separators=",.",
                       legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0),
                       plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
     fig.update_xaxes(showgrid=False, linecolor=GRID, zerolinecolor=GRID, automargin=True)
@@ -157,10 +160,12 @@ def show(fig, height=None):
 
 def hbar(labels, values, texts, colors, title, height=340, ref=None, ref_label="", xtitle="", baca=None):
     """Batang horizontal dengan kolom nilai di kanan, sehingga label tidak pernah tertimpa garis rata-rata."""
-    fig = go.Figure(go.Bar(y=labels, x=values, orientation="h", marker_color=colors, hoverinfo="skip"))
+    fig = go.Figure(go.Bar(y=labels, x=values, orientation="h", marker_color=colors, customdata=texts, hovertemplate="%{y}<br>%{customdata}<extra></extra>"))
     for lab, tx in zip(labels, texts):
+        head_, sep_, tail_ = tx.partition(" · ")
+        tx = f"<b>{head_}</b>{sep_}{tail_}"   # angka utama dicetak tebal
         fig.add_annotation(x=1.0, xref="paper", y=lab, yref="y", text=tx, showarrow=False, xanchor="left", xshift=8,
-                           font=dict(size=12, color=SUBTEXT))
+                           font=dict(size=13, color=SUBTEXT))
     if ref is not None:
         fig.add_vline(x=ref, line_dash="dash", line_color=TEXT, opacity=.7, annotation_text=ref_label, annotation_position="top")
     fig.update_xaxes(range=[0, max(max(values) * 1.08, 5)], title=xtitle)

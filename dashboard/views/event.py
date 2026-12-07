@@ -56,29 +56,28 @@ def render(df):
         rows.append({"faktor": "Waktu pesan", "nilai": val, "cr": g["is_cancelled"].mean() * 100, "n": len(g)})
     cal = pd.DataFrame(rows)
     cal["label"] = cal.apply(lambda r: f"{ui.pct(r['cr'])}<br>{ui.id_num(r['n'])} order", axis=1)
-    with st.expander("Faktor kalender lainnya: akhir pekan, hari libur, gajian, dan jam pesan"):
-        cal3, calw = cal[cal["faktor"] != "Waktu pesan"], cal[cal["faktor"] == "Waktu pesan"]
-        ymax = max(cal["cr"].max() * 1.45, 5)
-        with st.container():
-            fig = px.bar(cal3, x="nilai", y="cr", facet_col="faktor", text="label", color_discrete_sequence=[ui.CYAN],
-                         category_orders={"nilai": ["Tidak", "Ya"]})
-            fig.update_xaxes(matches=None, title=None)
-            fig.update_yaxes(title=None, range=[0, ymax], ticksuffix="%")
-            fig.update_yaxes(title="Cancel rate", col=1)
-            fig.update_traces(textposition="outside", cliponaxis=False, textfont_size=11)
-            fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
-            fig.update_layout(title="Faktor kalender (order dengan waktu pesan diketahui)",
-                              meta="Tiap panel membandingkan cancel rate saat kondisinya Ya dan Tidak. Hari libur = libur nasional dan cuti bersama; "
-                                   "periode gajian = tanggal 25 sampai 3. Angka di atas batang = cancel rate dan jumlah order kelompok itu.")
-            ui.show(fig, 380)
-        with st.container():
-            fw = px.bar(calw, x="nilai", y="cr", text="label", color_discrete_sequence=[ui.CYAN], category_orders={"nilai": order_part})
-            fw.update_xaxes(title=None, tickangle=0, tickfont_size=11)
-            fw.update_yaxes(title=None, range=[0, ymax], ticksuffix="%")
-            fw.update_traces(textposition="outside", cliponaxis=False, textfont_size=11)
-            fw.update_layout(title="Waktu pesan",
-                             meta="Cancel rate menurut waktu pesan dibuat. Angka di atas batang = cancel rate dan jumlah order pada waktu itu.")
-            ui.show(fw, 380)
+    cal3, calw = cal[cal["faktor"] != "Waktu pesan"], cal[cal["faktor"] == "Waktu pesan"]
+    ymax = max(cal["cr"].max() * 1.45, 5)
+    with st.container():
+        fig = px.bar(cal3, x="nilai", y="cr", facet_col="faktor", text="label", color_discrete_sequence=[ui.CYAN],
+                     category_orders={"nilai": ["Tidak", "Ya"]})
+        fig.update_xaxes(matches=None, title=None)
+        fig.update_yaxes(title=None, range=[0, ymax], ticksuffix="%")
+        fig.update_yaxes(title="Cancel rate", col=1)
+        fig.update_traces(textposition="outside", cliponaxis=False, textfont_size=11)
+        fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
+        fig.update_layout(title="Faktor kalender (order dengan waktu pesan diketahui)",
+                          meta="Tiap panel membandingkan cancel rate saat kondisinya Ya dan Tidak. Hari libur = libur nasional dan cuti bersama; "
+                               "periode gajian = tanggal 25 sampai 3. Angka di atas batang = cancel rate dan jumlah order kelompok itu.")
+        ui.show(fig, 380)
+    with st.container():
+        fw = px.bar(calw, x="nilai", y="cr", text="label", color_discrete_sequence=[ui.CYAN], category_orders={"nilai": order_part})
+        fw.update_xaxes(title=None, tickangle=0, tickfont_size=11)
+        fw.update_yaxes(title=None, range=[0, ymax], ticksuffix="%")
+        fw.update_traces(textposition="outside", cliponaxis=False, textfont_size=11)
+        fw.update_layout(title="Waktu pesan",
+                         meta="Cancel rate menurut waktu pesan dibuat. Angka di atas batang = cancel rate dan jumlah order pada waktu itu.")
+        ui.show(fw, 380)
 
     leb = ev[ev["event_category"] == "Libur Lebaran"]
     ram = ev[ev["event_category"] == "Ramadan"]

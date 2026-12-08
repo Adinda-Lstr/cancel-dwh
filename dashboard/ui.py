@@ -59,6 +59,9 @@ def style():
       [data-testid="stSidebarNavLink"] {border-radius: 10px;}
       [data-testid="stSidebarNavLink"]:hover {background: rgba(255,255,255,.08) !important;}
       [data-testid="stSidebarNavLink"][aria-current="page"] {background: #24497E !important; box-shadow: inset 3px 0 0 #F2B84B; font-weight: 700;}
+      [data-testid="stSidebar"] [data-testid="stExpander"] details {background: #1B3A64; border: 1px solid #54749D; border-radius: 12px;}
+      [data-testid="stSidebar"] [data-testid="stExpander"] summary {font-weight: 700;}
+      [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {color: #F2F6FC !important; font-weight: 600;}
       .kpi {position: relative; overflow: hidden; min-height: 204px; height: 204px; container-type: inline-size; box-sizing: border-box; padding: 16px 18px 12px 24px;
             border-radius: 14px; background: #FFFFFF; border: 1px solid #D9E0EA;
             background: color-mix(in srgb, var(--accent) 12%, white); border: 1px solid color-mix(in srgb, var(--accent) 26%, white);
@@ -88,15 +91,49 @@ def style():
       .baca {font-size: .82rem; color: #51607A; line-height: 1.5; margin: .55rem .2rem .2rem;}
       [data-testid="stExpander"] details {background: #FFFFFF; border: 1px solid #D9E0EA; border-radius: 14px;}
       [data-baseweb="tab-border"], [data-baseweb="tab-highlight"] {display: none !important;}
-      [role="tablist"] {gap: .5rem; width: fit-content !important; max-width: 100%; border-bottom: none !important; box-shadow: none !important;}
-      button[role="tab"] {background: #FFFFFF; border: 1px solid #CBD5E3; border-radius: 999px; padding: .4rem 1.1rem; height: auto;}
-      button[role="tab"][aria-selected="true"] {background: #1F5FA8; border-color: #1F5FA8;}
-      button[role="tab"][aria-selected="true"] * {color: #FFFFFF !important; font-weight: 700;}
+      [role="tablist"] {display: flex; flex-wrap: wrap; gap: .55rem; width: 100% !important; max-width: 100%;
+                        border-bottom: none !important; box-shadow: none !important; margin: .35rem 0 .8rem;}
+      button[role="tab"] {background: #FFFFFF !important; border: 2px solid #A9B9CC !important; border-radius: 12px !important;
+                          padding: .72rem 1.05rem !important; min-height: 48px !important; height: auto !important;
+                          font-weight: 700 !important; color: #15233B !important; box-shadow: 0 2px 5px rgba(21,35,59,.08);}
+      button[role="tab"]:hover {border-color: #1F5FA8 !important; background: #E8F1FB !important;}
+      button[role="tab"][aria-selected="true"] {background: #1F5FA8 !important; border-color: #1F5FA8 !important;
+                          box-shadow: 0 3px 8px rgba(31,95,168,.22) !important;}
+      button[role="tab"][aria-selected="true"] * {color: #FFFFFF !important; font-weight: 800 !important;}
+      button[role="tab"]:focus-visible {outline: 3px solid #F2B84B !important; outline-offset: 2px;}
+      /* Segmen memakai radio horizontal bergaya tombol pilihan */
+      div[role="radiogroup"] {display:flex; flex-wrap:wrap; gap:.55rem; align-items:stretch;}
+      div[role="radiogroup"] > label {background:#FFFFFF !important; border:1.5px solid #A9B9CC !important;
+        border-radius:12px !important; padding:.62rem .95rem !important; margin:0 !important; min-height:44px;
+        box-shadow:0 2px 5px rgba(21,35,59,.08);}
+      div[role="radiogroup"] > label:has(input:checked) {background:#1F5FA8 !important; border-color:#1F5FA8 !important;}
+      div[role="radiogroup"] > label:has(input:checked) * {color:#FFFFFF !important; font-weight:700 !important;}
+      div[role="radiogroup"] > label:hover {border-color:#1F5FA8 !important; background:#E8F1FB !important;}
+      [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.55rem !important;}
+      [data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"] {
+        background:#F2B84B !important; border:1px solid #F2B84B !important; color:#13294B !important;
+        font-weight:800 !important; border-radius:10px !important;
+      }
+      [data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"] * {color:#13294B !important;}
+      [data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"]:hover {
+        background:#FFD477 !important; border-color:#FFD477 !important;
+      }
       .stButton button {border-radius: 10px; border: 1px solid #1F5FA8; color: #1F5FA8; background: #FFFFFF;}
       .stButton button:hover {background: #E4EEF9; border-color: #1F5FA8; color: #1F5FA8;}
       [data-testid="stMain"] [data-testid="stVerticalBlock"] {gap: 1.25rem;}
       [data-testid="stCaptionContainer"] {margin-bottom: .5rem;}
       .note {font-size: .8rem; color: #51607A; margin-top: .9rem;}
+      @media (max-width: 900px) {
+        .block-container {padding-left: 1rem; padding-right: 1rem;}
+        .kpi {min-height: 178px; height: auto; padding: 13px 12px 12px 17px;}
+        .kpi .value {white-space: normal; overflow-wrap: anywhere;}
+        .insight .row {grid-template-columns: 88px 1fr;}
+      }
+      @media (max-width: 600px) {
+        [role="tablist"] {display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));}
+        button[role="tab"] {width: 100% !important; justify-content: center !important; padding: .65rem .45rem !important;}
+        .insight .row {grid-template-columns: 1fr; gap: 2px;}
+      }
     </style>""", unsafe_allow_html=True)
 
 

@@ -7,21 +7,27 @@ import ui
 
 LINEAGE = """
 digraph G {
-  rankdir=LR; bgcolor="transparent";
-  node [shape=box, style="rounded,filled", fillcolor="#F1F5F9", fontcolor="#111827", fontname="Helvetica", fontsize=11, color="#94A3B8"];
-  edge [fontname="Helvetica", fontsize=10, color="#7C93B2", fontcolor="#5B6475"];
-  csv  [label="CSV mentah\\nall_months_clean.csv\\n(24 file bulanan)"];
-  stg  [label="stg.stg_order_raw\\nStaging (salinan apa adanya)"];
-  ref  [label="ref\\nkamus status, alasan,\\nkurir, bayar, event, libur", fillcolor="#F7EBCB"];
-  dw   [label="dw\\nfact_order · fact_order_category\\nfact_daily_cancel_snapshot\\n+ 9 dimensi"];
-  mart [label="mart\\n13 view KPI"];
-  dash [label="Dashboard\\nStreamlit", fillcolor="#DCEBF5"];
-  etl  [label="etl\\netl_batch · etl_log · etl_reject\\n(audit trail)", fillcolor="#E3F1EC"];
+  rankdir=LR; bgcolor="transparent"; splines=ortho; nodesep=0.42; ranksep=0.62;
+  graph [fontname="Helvetica", fontsize=11, pad=0.18];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+        margin="0.18,0.12", color="#A9B9CC", penwidth=1.3, fontcolor="#15233B"];
+  edge [fontname="Helvetica", fontsize=9, color="#58718F", fontcolor="#405875", penwidth=1.5, arrowsize=0.8];
+
+  csv  [label="SUMBER DATA\nCSV mentah\n24 file bulanan", fillcolor="#EAF1F8", color="#6F8EAE"];
+  stg  [label="STAGING\nstg_order_raw\nsalinan data sumber", fillcolor="#EAF1F8", color="#6F8EAE"];
+  dw   [label="DATA WAREHOUSE\n3 tabel fakta\n9 tabel dimensi", fillcolor="#DCEAF7", color="#1F5FA8", penwidth=2.0];
+  mart [label="DATA MART\n13 view analitis", fillcolor="#E4F2EC", color="#3B8A5A"];
+  dash [label="PRESENTASI\nDashboard Streamlit", fillcolor="#FFF1D9", color="#B87700", penwidth=1.8];
+  ref  [label="DATA REFERENSI · ref\nPemetaan status, alasan,\nkurir, pembayaran, event", fillcolor="#FFF6DF", color="#B87700"];
+  etl  [label="METADATA ETL · etl\nBatch · log · reject\nPencatatan proses", fillcolor="#F0EAF8", color="#8064A2"];
+
   csv -> stg [label="Extract"];
-  stg -> dw  [label="Transform + Load"];
-  ref -> dw  [label="pemetaan"];
-  dw -> mart; mart -> dash;
-  stg -> etl [style=dashed]; dw -> etl [style=dashed];
+  stg -> dw [label="Transform + Load"];
+  ref -> dw [label="Pemetaan"];
+  dw -> mart [label="Penyajian analitis"];
+  mart -> dash [label="Query view mart"];
+  stg -> etl [style=dashed, label="log proses"];
+  dw -> etl [style=dashed, label="hasil load"];
 }
 """
 

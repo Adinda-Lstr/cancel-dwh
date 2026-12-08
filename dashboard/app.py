@@ -52,27 +52,35 @@ if page == "Panduan":
     st.stop()
 
 head = st.container()   # kicker, judul, keterangan (diisi setelah filter dihitung)
-filt = st.container()   # panel filter di atas halaman
 
+# Filter global diletakkan di sidebar tepat di bawah navigasi halaman agar mudah ditemukan.
 months = [pd.Timestamp(m) for m in sorted(orders["order_month"].unique())]
-with filt:
-    with st.expander("Filter data (kosong = semua)", expanded=True):
-        c1, c2, c3, c4 = st.columns([1.5, 1, 1, 1])
-        with c1:
-            start, end = st.select_slider("Periode", options=months, value=(months[0], months[-1]), format_func=ui.bulan, key="f_period")
-        with c2:
-            payment = st.multiselect("Kelompok pembayaran", sorted(orders["payment_group"].unique()), placeholder="Semua", key="f_pay")
-        with c3:
-            event_cat = st.multiselect("Kategori event", sorted(orders["event_category"].unique()), placeholder="Semua", key="f_event")
-        with c4:
-            province = st.multiselect("Provinsi", sorted(orders["province_name"].unique()), placeholder="Semua", key="f_prov")
+with st.sidebar:
+    st.markdown("### Filter analisis")
+    st.caption("Berlaku untuk seluruh halaman analisis.")
+    start, end = st.select_slider(
+        "Periode", options=months, value=(months[0], months[-1]),
+        format_func=ui.bulan, key="f_period"
+    )
+    payment = st.multiselect(
+        "Kelompok pembayaran", sorted(orders["payment_group"].unique()),
+        placeholder="Semua", key="f_pay"
+    )
+    event_cat = st.multiselect(
+        "Kategori event", sorted(orders["event_category"].unique()),
+        placeholder="Semua", key="f_event"
+    )
+    province = st.multiselect(
+        "Provinsi", sorted(orders["province_name"].unique()),
+        placeholder="Semua", key="f_prov"
+    )
 
-        def _reset_filter():
-            st.session_state["f_period"] = (months[0], months[-1])
-            for k in ("f_pay", "f_event", "f_prov"):
-                st.session_state[k] = []
+    def _reset_filter():
+        st.session_state["f_period"] = (months[0], months[-1])
+        for k in ("f_pay", "f_event", "f_prov"):
+            st.session_state[k] = []
 
-        st.button("Reset filter", on_click=_reset_filter)
+    st.button("Reset semua filter", on_click=_reset_filter, use_container_width=True, type="primary")
 
 GENERIC = {"Ringkasan": "Seberapa besar masalah pembatalan?", "Alasan Pembatalan": "Apa alasan terbesar pembatalan?",
            "Segmen": "Kelompok mana yang paling rentan batal?", "Event & Kalender": "Apakah ada pola waktu?",
@@ -115,7 +123,7 @@ with head:
     st.caption(f"Analisis alasan dan pola pembatalan order · Periode {ui.bulan(start)} – {ui.bulan(end)} · {ui.id_num(len(df))} order terpilih dari {ui.id_num(len(orders))}")
 
 if df.empty and page != "Validasi & Lineage":
-    st.warning("Tidak ada order yang cocok dengan filter. Longgarkan filter di sidebar.")
+    st.warning("Tidak ada order yang cocok dengan filter. Longgarkan filter pada panel **Filter analisis** di sidebar.")
     st.stop()
 
 if page == "Ringkasan":

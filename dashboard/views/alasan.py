@@ -30,7 +30,7 @@ def render(df):
         agg = agg.sort_values("n")
         ui.show(ui.hbar([f"{r} ({a})" for r, a in zip(agg["cancel_reason"], agg["actor"])], list(agg["n"]),
                         [f"{ui.id_num(v)} ({ui.pct(v / batal * 100)})" for v in agg["n"]],
-                        [ui.ACTOR_COLORS.get(a, ui.MUTED) for a in agg["actor"]], "Alasan pembatalan (warna = pelaku)", 470,
+                        [ui.ACTOR_COLORS.get(a, ui.MUTED) for a in agg["actor"]], "Alasan Pembatalan Order", 470,
                         baca="Panjang batang = jumlah order batal untuk tiap alasan. Angka di kanan = jumlah order dan persennya dari seluruh pembatalan. Warna batang menunjukkan siapa yang membatalkan."))
         _act = c.groupby("cancel_actor").size().reindex(["Pembeli", "Sistem", "Penjual"]).fillna(0)
         ui.legend({f"{n} {ui.pct(v / batal * 100)}": ui.ACTOR_COLORS[n] for n, v in _act.items()})

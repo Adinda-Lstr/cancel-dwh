@@ -22,33 +22,20 @@ def _bar(g, label, title, overall, top=12, height=380):
 
 def render(df, cat_df):
     overall = df["is_cancelled"].mean() * 100
-    tab_pay, tab_ship, tab_loc, tab_cat = st.tabs(["Pembayaran", "Pengiriman", "Wilayah", "Kategori produk"])
-
-    # ------------------------------------------------------------ pembayaran
-    with tab_pay:
-        min_n = st.slider("Minimum order per metode (menyaring sampel kecil)", 20, 500, 100, 10, key="min_pay")
-        g = _rate_table(df, "payment_name")
-        g = g[g["n"] >= min_n]
-        if g.empty:
-            st.info("Tidak ada metode yang memenuhi minimum order.")
-        else:
-            ui.show(_bar(g, "payment_name", "Cancel rate per metode pembayaran", overall))
-            hi, lo = g.loc[g["cr"].idxmax()], g.loc[g["cr"].idxmin()]
-            c = df[df["is_cancelled"]]
-            unpaid = c[c["cancel_reason"] == "Belum Dibayar"]
-            cod_unpaid = int((unpaid["payment_group"] == "COD").sum())
-            ui.insight(
-                apa=f"<b>{hi['payment_name']}</b> tertinggi {ui.pct(hi['cr'])} ({ui.id_num(hi['n'])} order); <b>{lo['payment_name']}</b> "
-                    f"terendah {ui.pct(lo['cr'])} ({ui.id_num(lo['n'])} order); rata-rata {ui.pct(overall)}.",
-                mengapa=f"Hipotesis: {ui.id_num(len(unpaid))} order batal karena <i>Belum Dibayar</i> "
-                        + ("dan seluruhnya pada metode non-COD, " if cod_unpaid == 0 else "")
-                        + "yaitu pembayaran tidak diselesaikan sebelum batas waktu.",
-                dampak=f"Order <i>Belum Dibayar</i> menyumbang estimasi {ui.rp_juta(unpaid['est_revenue_hilang'].sum())} penjualan tak terealisasi.",
-                rekomendasi=f"Dorong metode dengan cancel rate rendah ({lo['payment_name']}) lewat promo/voucher khusus, dan kirim pengingat "
-                            f"pembayaran untuk metode yang cancel rate-nya tinggi.")
+    st.markdown("#### Pilih analisis segmen")
+    st.caption("Pilih salah satu tombol di bawah. **Pengiriman** memuat analisis kurir dan kelas layanan.")
+    pilihan = st.radio(
+        "Pilih kelompok analisis",
+        ["🚚 Pengiriman", "💳 Pembayaran", "📍 Wilayah", "📦 Kategori produk"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="segmen_pilihan",
+    )
 
     # ------------------------------------------------------------ pengiriman
-    with tab_ship:
+    if pilihan == "🚚 Pengiriman":
+        st.markdown("### Analisis pengiriman")
+        st.caption("Bandingkan cancel rate menurut kurir dan kelas layanan. Gunakan filter minimum order untuk mengurangi pengaruh sampel kecil.")
         a, b = st.columns(2)
         min_n = a.slider("Minimum order per layanan", 20, 500, 150, 10, key="min_ship")
         incl = b.toggle("Sertakan kurir 'Tidak Tercatat'", value=False, key="incl_unrec")
@@ -84,8 +71,33 @@ def render(df, cat_df):
                 rekomendasi="Tinjau layanan dengan cancel rate tertinggi, tampilkan estimasi ongkir sebelum checkout, dan validasi "
                             "pencatatan kurir 'Tidak Tercatat' ke sumber data.")
 
+    # ------------------------------------------------------------ pembayaran
+    elif pilihan == "💳 Pembayaran":
+        st.markdown("### Analisis pembayaran")
+        min_n = st.slider("Minimum order per metode (menyaring sampel kecil)", 20, 500, 100, 10, key="min_pay")
+        g = _rate_table(df, "payment_name")
+        g = g[g["n"] >= min_n]
+        if g.empty:
+            st.info("Tidak ada metode yang memenuhi minimum order.")
+        else:
+            ui.show(_bar(g, "payment_name", "Cancel rate per metode pembayaran", overall))
+            hi, lo = g.loc[g["cr"].idxmax()], g.loc[g["cr"].idxmin()]
+            c = df[df["is_cancelled"]]
+            unpaid = c[c["cancel_reason"] == "Belum Dibayar"]
+            cod_unpaid = int((unpaid["payment_group"] == "COD").sum())
+            ui.insight(
+                apa=f"<b>{hi['payment_name']}</b> tertinggi {ui.pct(hi['cr'])} ({ui.id_num(hi['n'])} order); <b>{lo['payment_name']}</b> "
+                    f"terendah {ui.pct(lo['cr'])} ({ui.id_num(lo['n'])} order); rata-rata {ui.pct(overall)}.",
+                mengapa=f"Hipotesis: {ui.id_num(len(unpaid))} order batal karena <i>Belum Dibayar</i> "
+                        + ("dan seluruhnya pada metode non-COD, " if cod_unpaid == 0 else "")
+                        + "yaitu pembayaran tidak diselesaikan sebelum batas waktu.",
+                dampak=f"Order <i>Belum Dibayar</i> menyumbang estimasi {ui.rp_juta(unpaid['est_revenue_hilang'].sum())} penjualan tak terealisasi.",
+                rekomendasi=f"Dorong metode dengan cancel rate rendah ({lo['payment_name']}) lewat promo/voucher khusus, dan kirim pengingat "
+                            f"pembayaran untuk metode yang cancel rate-nya tinggi.")
+
     # ---------------------------------------------------------------- wilayah
-    with tab_loc:
+    elif pilihan == "📍 Wilayah":
+        st.markdown("### Analisis wilayah")
         min_n = st.slider("Minimum order per provinsi", 20, 1000, 200, 20, key="min_prov")
         g = _rate_table(df, "province_name")
         gf = g[g["n"] >= min_n]
@@ -114,7 +126,8 @@ def render(df, cat_df):
                      hide_index=True, width="stretch")
 
     # --------------------------------------------------------------- kategori
-    with tab_cat:
+    else:  # Kategori produk
+        st.markdown("### Analisis kategori produk")
         st.caption("Dihitung dari fakta kedua (order × kategori). Order multi-kategori dialokasikan merata sehingga tidak terhitung ganda.")
         min_n = st.slider("Minimum order teralokasi per kategori", 50, 1000, 200, 50, key="min_cat")
         g = cat_df.groupby("category_name").agg(n=("allocated_orders", "sum"),

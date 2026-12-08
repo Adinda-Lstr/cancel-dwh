@@ -5,10 +5,11 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 import data
 import ui
-from views import alasan, event, ringkasan, segmen, validasi
+from views import alasan, event, panduan, ringkasan, segmen, validasi
 
 st.set_page_config(page_title="Pembatalan Order Shopee", page_icon=":material/inventory_2:", layout="wide")
 ui.style()
@@ -30,6 +31,7 @@ def _pg(title, icon, path, default=False):
 
 
 nav = st.navigation({
+    "Mulai": [_pg("Panduan", ":material/help:", "panduan")],
     "Analisis": [_pg("Ringkasan", ":material/space_dashboard:", "ringkasan", True),
                  _pg("Alasan Pembatalan", ":material/contact_support:", "alasan"),
                  _pg("Segmen", ":material/donut_small:", "segmen"),
@@ -37,15 +39,48 @@ nav = st.navigation({
     "Kualitas data": [_pg("Validasi & Lineage", ":material/verified:", "validasi")]})
 page = nav.title
 
+if st.session_state.get("_last_page") != page:  # pindah halaman: kembali ke bagian atas
+    st.session_state["_last_page"] = page
+    try:
+        components.html("<script>const m = window.parent.document.querySelector('[data-testid=\"stMain\"]');"
+                        "if (m) {m.scrollTo(0, 0);} window.parent.scrollTo(0, 0);</script>", height=0)
+    except Exception:
+        pass
+
+if page == "Panduan":
+    panduan.render()
+    st.stop()
+
+head = st.container()   # kicker, judul, keterangan (diisi setelah filter dihitung)
+
+# Filter global diletakkan di sidebar tepat di bawah navigasi halaman agar mudah ditemukan.
+months = [pd.Timestamp(m) for m in sorted(orders["order_month"].unique())]
 with st.sidebar:
-    st.divider()
-    st.markdown("**Filter** (kosong = semua)")
-    months = [pd.Timestamp(m) for m in sorted(orders["order_month"].unique())]
-    start, end = st.select_slider("Periode", options=months, value=(months[0], months[-1]),
-                                  format_func=ui.bulan)
-    payment = st.multiselect("Kelompok pembayaran", sorted(orders["payment_group"].unique()), placeholder="Semua")
-    event_cat = st.multiselect("Kategori event", sorted(orders["event_category"].unique()), placeholder="Semua")
-    province = st.multiselect("Provinsi", sorted(orders["province_name"].unique()), placeholder="Semua")
+    st.markdown("### Filter analisis")
+    st.caption("Berlaku untuk seluruh halaman analisis.")
+    start, end = st.select_slider(
+        "Periode", options=months, value=(months[0], months[-1]),
+        format_func=ui.bulan, key="f_period"
+    )
+    payment = st.multiselect(
+        "Kelompok pembayaran", sorted(orders["payment_group"].unique()),
+        placeholder="Semua", key="f_pay"
+    )
+    event_cat = st.multiselect(
+        "Kategori event", sorted(orders["event_category"].unique()),
+        placeholder="Semua", key="f_event"
+    )
+    province = st.multiselect(
+        "Provinsi", sorted(orders["province_name"].unique()),
+        placeholder="Semua", key="f_prov"
+    )
+
+    def _reset_filter():
+        st.session_state["f_period"] = (months[0], months[-1])
+        for k in ("f_pay", "f_event", "f_prov"):
+            st.session_state[k] = []
+
+    st.button("Reset semua filter", on_click=_reset_filter, use_container_width=True, type="primary")
 
 GENERIC = {"Ringkasan": "Seberapa besar masalah pembatalan?", "Alasan Pembatalan": "Apa alasan terbesar pembatalan?",
            "Segmen": "Kelompok mana yang paling rentan batal?", "Event & Kalender": "Apakah ada pola waktu?",
@@ -82,15 +117,17 @@ df = data.filter_frame(orders, f)
 df_all_events = data.filter_frame(orders, {**f, "event": []})  # halaman event membandingkan semua kategori
 cat_df = data.filter_frame(cats, f)
 
-st.markdown(f'<div class="kicker">{page}</div>', unsafe_allow_html=True)
-st.title(headline(page, df, df_all_events))
-st.caption(f"Analisis alasan dan pola pembatalan order · Periode {ui.bulan(start)} – {ui.bulan(end)} · {ui.id_num(len(df))} order terpilih dari {ui.id_num(len(orders))}")
+with head:
+    st.markdown(f'<div class="kicker">{page}</div>', unsafe_allow_html=True)
+    st.title(headline(page, df, df_all_events))
+    st.caption(f"Analisis alasan dan pola pembatalan order · Periode {ui.bulan(start)} – {ui.bulan(end)} · {ui.id_num(len(df))} order terpilih dari {ui.id_num(len(orders))}")
 
 if df.empty and page != "Validasi & Lineage":
-    st.warning("Tidak ada order yang cocok dengan filter. Longgarkan filter di sidebar.")
+    st.warning("Tidak ada order yang cocok dengan filter. Longgarkan filter pada panel **Filter analisis** di sidebar.")
     st.stop()
 
 if page == "Ringkasan":
+    st.caption("Baru pertama kali? Buka halaman **Panduan** di menu kiri.")
     ringkasan.render(df)
 elif page == "Alasan Pembatalan":
     alasan.render(df)

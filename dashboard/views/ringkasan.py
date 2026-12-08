@@ -17,7 +17,7 @@ def render(df):
     cols = st.columns(5)
     ui.kpi(cols[0], "Total order", ui.id_num(n), "order pada periode terpilih", ui.CYAN)
     ui.kpi(cols[1], "Order batal", ui.id_num(batal), "berstatus Batal", ui.PRIMARY)
-    ui.kpi(cols[2], "Cancel rate", ui.pct(cr), "batal ÷ seluruh order", ui.PRIMARY, ring=cr)
+    ui.kpi(cols[2], "Cancel rate", ui.pct(cr), "batal ÷ seluruh order", ui.ORANGE, ring=cr)
     ui.kpi(cols[3], "Est. revenue hilang", f"Rp{ui.id_num(est / 1e6, 1)}", "Estimasi, bukan kerugian aktual", ui.BLUE, unit="jt")
     ui.kpi(cols[4], "Dapat dicegah", ui.pct(prev_share), f"oleh penjual · {ui.id_num(prev)} dari {ui.id_num(batal)} batal", ui.GOOD, ring=prev_share)
 
@@ -30,7 +30,11 @@ def render(df):
         fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=.12, row_heights=[.42, .58],
                             subplot_titles=("Volume order per bulan", "Cancel rate per bulan"))
         fig.add_bar(x=monthly["label"], y=monthly["orders"], marker_color=ui.MUTED, showlegend=False, row=1, col=1)
-        fig.add_scatter(x=monthly["label"], y=monthly["cr"], mode="lines+markers", line=dict(color=ui.LIME, width=3), fill="tozeroy", fillcolor="rgba(91,108,242,.12)",
+        fig.add_scatter(x=monthly["label"], y=monthly["cr"], mode="lines+markers", line=dict(color=ui.LIME, width=3), fill="tozeroy", fillcolor="rgba(31,95,168,.12)",
+                        showlegend=False, row=2, col=1)
+        _pk = monthly.loc[monthly["cr"].idxmax()]
+        fig.add_scatter(x=[_pk["label"]], y=[_pk["cr"]], mode="markers+text", text=[f"Tertinggi {ui.pct(_pk['cr'])}"],
+                        textposition="top center", cliponaxis=False, marker=dict(size=12, color=ui.PRIMARY),
                         showlegend=False, row=2, col=1)
         fig.add_hline(y=cr, line_dash="dash", line_color=ui.TEXT, opacity=.6, row=2, col=1,
                       annotation_text=f"Rata-rata {ui.pct(cr)}", annotation_position="top right")

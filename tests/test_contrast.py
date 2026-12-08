@@ -1,5 +1,5 @@
-"""Uji kontras warna dashboard (tema biru gelap) terhadap WCAG 2.2.
-  - SC 1.4.3  Contrast (Minimum): teks >= 4.5:1     - SC 1.4.11 Non-text Contrast: elemen grafik >= 3:1
+"""Uji kontras warna dashboard terhadap WCAG 2.2.
+  - SC 1.4.3  Contrast (Minimum): teks >= 4.5:1     - SC 1.4.11 Non-text Contrast: elemen grafik dan ikon >= 3:1
 Jalankan:  python tests/test_contrast.py"""
 import sys
 from pathlib import Path
@@ -20,15 +20,27 @@ def ratio(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
+def mix(accent, pct=0.12):
+    """Latar kartu KPI: campuran warna aksen dan putih (sama dengan color-mix pada CSS)."""
+    a = [int(accent.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(c * pct + 255 * (1 - pct)):02X}" for c in a)
+
+
+TEAL_PALE = "#E3F1EC"
 CHECKS = [
-    ("Teks utama pada kartu", ui.TEXT, ui.PANEL, 4.5), ("Teks sekunder pada kartu", ui.SUBTEXT, ui.PANEL, 4.5),
-    ("Teks sekunder pada latar", ui.SUBTEXT, ui.BG, 4.5), ("Teks utama pada latar", ui.TEXT, ui.BG, 4.5),
-    ("Label insight (indigo)", ui.TEXT_ACCENT, ui.PANEL, 4.5), ("Label rekomendasi (hijau tua)", ui.TAG2, ui.PANEL, 4.5),
-    ("Batang pink (di atas rata-rata)", ui.PRIMARY, ui.PANEL, 3.0), ("Batang/penanda indigo", ui.CYAN, ui.PANEL, 3.0),
-    ("Batang biru", ui.BLUE, ui.PANEL, 3.0), ("Batang ungu (Sistem)", ui.PURPLE, ui.PANEL, 3.0),
-    ("Garis tren", ui.LIME, ui.PANEL, 3.0), ("Batang hijau (Penjual)", ui.GOOD, ui.PANEL, 3.0),
-    ("Batang netral/sampel kecil (MUTED)", ui.MUTED, ui.PANEL, 3.0),
+    ("Teks utama pada kartu putih", ui.TEXT, ui.PANEL, 4.5), ("Teks sekunder pada kartu putih", ui.SUBTEXT, ui.PANEL, 4.5),
+    ("Teks utama pada latar krem", ui.TEXT, ui.BG, 4.5), ("Teks sekunder pada latar krem", ui.SUBTEXT, ui.BG, 4.5),
+    ("Label insight (biru tua)", ui.TEXT_ACCENT, ui.PANEL, 4.5), ("Label rekomendasi", ui.TAG2, TEAL_PALE, 4.5),
+    ("Teks utama pada baris rekomendasi", ui.TEXT, TEAL_PALE, 4.5),
+    ("Teks putih pada tab aktif", "#FFFFFF", ui.BRAND, 4.5),
+    ("Teks sidebar", "#E8EEF7", "#13294B", 4.5), ("Teks menu aktif", "#E8EEF7", "#24497E", 4.5),
+    ("Batang koral (di atas rata-rata)", ui.RISK, ui.PANEL, 3.0), ("Batang biru tua", ui.BRAND, ui.PANEL, 3.0),
+    ("Batang teal laut", ui.LAGOON, ui.PANEL, 3.0), ("Batang oker", ui.OCHRE, ui.PANEL, 3.0), ("Batang hijau lumut", ui.MOSS, ui.PANEL, 3.0),
+    ("Batang netral/sampel kecil", ui.MUTED, ui.PANEL, 3.0),
 ]
+for _nama, _acc in [("biru tua", ui.BRAND), ("koral", ui.RISK), ("oker", ui.OCHRE), ("teal laut", ui.LAGOON), ("hijau lumut", ui.MOSS)]:
+    CHECKS += [(f"Teks utama pada kartu {_nama}", ui.TEXT, mix(_acc), 4.5), (f"Teks sekunder pada kartu {_nama}", ui.SUBTEXT, mix(_acc), 4.5),
+               (f"Ikon putih pada kotak {_nama}", "#FFFFFF", _acc, 3.0)]
 
 
 def test_contrast():

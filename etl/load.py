@@ -200,17 +200,23 @@ def load_fact_order(conn, df, batch_id):
     f["order_month"] = pd.to_datetime(f["order_month"]).dt.strftime("%Y-%m-%d")
     for c in ["total_qty", "total_weight_gr", "total_returned_qty", "num_categories"]:
         f[c] = f[c].astype(int)
-    f[FACT_ORDER_COLS].to_sql("tmp_fact_order", conn, schema="stg", if_exists="replace",
-                              index=False, chunksize=2000)
+    conn.execute(text("""
+        CREATE TEMP TABLE tmp_fact_order AS
+        SELECT * FROM dw.fact_order WITH NO DATA
+    """))
+    f[FACT_ORDER_COLS].to_sql(
+        "tmp_fact_order", conn, if_exists="append",
+        index=False, chunksize=2000
+    )
     cols = ", ".join(FACT_ORDER_COLS)
     selects = ", ".join("CAST(order_month AS date)" if c == "order_month" else c for c in FACT_ORDER_COLS)
     updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in FACT_ORDER_COLS if c != "order_id")
     existing = conn.execute(text("""SELECT count(*) FROM dw.fact_order o
-                                    JOIN stg.tmp_fact_order t USING (order_id)""")).scalar()
+                                    JOIN tmp_fact_order t USING (order_id)""")).scalar()
     # Upsert: order yang sudah ada diperbarui (status, flag, estimasi), order baru ditambahkan
-    conn.execute(text(f"""INSERT INTO dw.fact_order ({cols}) SELECT {selects} FROM stg.tmp_fact_order
+    conn.execute(text(f"""INSERT INTO dw.fact_order ({cols}) SELECT {selects} FROM tmp_fact_order
                           ON CONFLICT (order_id) DO UPDATE SET {updates}, loaded_at = now()"""))
-    conn.execute(text("DROP TABLE stg.tmp_fact_order"))
+    conn.execute(text("DROP TABLE tmp_fact_order"))
     return len(f), len(f) - existing, existing
 
 
@@ -247,22 +253,31 @@ def load_fact_order_category(conn, f, batch_id):
     cols = ["order_key", "category_key", "date_key", "event_key", "location_key", "payment_key",
             "status_key", "cancel_reason_key", "weight_factor", "allocated_orders",
             "allocated_payment", "allocated_est_hilang", "is_cancelled", "order_month", "batch_id"]
-    c[cols].to_sql("tmp_fact_order_category", conn, schema="stg", if_exists="replace",
-                   index=False, chunksize=2000)
+    conn.execute(text("""
+        CREATE TEMP TABLE tmp_fact_order_category AS
+        SELECT * FROM dw.fact_order_category WITH NO DATA
+    """))
+    c[cols].to_sql(
+        "tmp_fact_order_category", conn, if_exists="append",
+        index=False, chunksize=2000
+    )
     # Hapus lalu isi ulang kategori untuk order yang sedang dimuat (set kategori bisa berubah)
     conn.execute(text("""DELETE FROM dw.fact_order_category WHERE order_key IN
-                         (SELECT order_key FROM stg.tmp_fact_order_category)
+                         (SELECT order_key FROM tmp_fact_order_category)
                          OR order_key IN (SELECT order_key FROM dw.fact_order WHERE batch_id = :b)"""),
                  {"b": batch_id})
     selects = ", ".join("CAST(order_month AS date)" if x == "order_month" else x for x in cols)
     conn.execute(text(f"INSERT INTO dw.fact_order_category ({', '.join(cols)}) "
-                      f"SELECT {selects} FROM stg.tmp_fact_order_category"))
-    conn.execute(text("DROP TABLE stg.tmp_fact_order_category"))
+                      f"SELECT {selects} FROM tmp_fact_order_category"))
+    conn.execute(text("DROP TABLE tmp_fact_order_category"))
     return len(c)
 
 
 def rebuild_snapshot(conn, batch_id):
-    """Periodic snapshot: dibentuk ulang dari fact_order setiap batch (tanggal x metode bayar x layanan kirim)."""
+    """Periodic snapshot: dibentuk ulang dari fact_order setiap batch.
+Grain: 1 baris = kombinasi tanggal x event x metode bayar x layanan kirim x bulan order.
+Order tanpa tanggal menggunakan date_key -1 dan dibedakan berdasarkan order_month.
+"""
     conn.execute(text("TRUNCATE dw.fact_daily_cancel_snapshot"))
     conn.execute(text("""
         INSERT INTO dw.fact_daily_cancel_snapshot

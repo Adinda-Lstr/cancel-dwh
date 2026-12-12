@@ -76,7 +76,8 @@ CREATE INDEX IF NOT EXISTS ix_foc_month    ON dw.fact_order_category(order_month
 
 -- =====================================================================
 -- FAKTA 3 : fact_daily_cancel_snapshot
--- Grain  : 1 baris = 1 tanggal x 1 metode bayar x 1 layanan kirim
+-- Grain  : 1 baris = 1 tanggal x 1 event x 1 metode bayar
+--          x 1 layanan kirim x 1 bulan order
 --          (order tanpa tanggal: date_key = -1, dibedakan oleh order_month)
 -- Tipe   : periodic snapshot, dibentuk ulang dari fact_order tiap batch
 -- =====================================================================
@@ -93,7 +94,7 @@ CREATE TABLE IF NOT EXISTS dw.fact_daily_cancel_snapshot (
     realized_payment   NUMERIC(16,2) NOT NULL,
     est_revenue_hilang NUMERIC(16,2) NOT NULL,
     batch_id           BIGINT NOT NULL REFERENCES etl.etl_batch(batch_id),
-    UNIQUE (date_key, order_month, payment_key, shipping_key),
+    UNIQUE (date_key, event_key, payment_key, shipping_key, order_month),
     CHECK (cancelled_orders <= total_orders)
 );
 CREATE INDEX IF NOT EXISTS ix_fdcs_month ON dw.fact_daily_cancel_snapshot(order_month);

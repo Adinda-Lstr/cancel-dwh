@@ -1,4 +1,4 @@
-"""Orkestrator: menjalankan Extract -> Transform -> Load dalam SATU batch.
+﻿"""Orkestrator: menjalankan Extract -> Transform -> Load dalam SATU batch.
 
 Jalankan dari folder proyek:   python -m etl.run_etl
 Untuk penjadwalan (cron):       python -m etl.run_etl --triggered-by cron
@@ -30,11 +30,14 @@ def main():
         sys.exit(2)
     print(f"Batch {batch_id} dimulai ({args.triggered_by})")
 
+    current_step = "extract"
+
     try:
         with timer() as total:
             n_extract = extract(engine, batch_id)
             print(f"[1/3] Extract : {n_extract} baris ke staging")
 
+            current_step = "transform"
             df, n_rej, warnings, n_in = transform(engine, batch_id)
             log_step(engine, batch_id, "transform", "SUCCESS", "Transformasi selesai",
                      rows_read=n_in, rows_loaded=len(df), rows_rejected=n_rej)
@@ -51,18 +54,20 @@ def main():
                 sys.exit(1)
 
             save_processed(df)
+
+            current_step = "load"
             result = load(engine, batch_id, df)
             print(f"[3/3] Load     : fact_order={result['fact_order']} "
                   f"(baru {result['inserted']}, diperbarui {result['updated']}), "
                   f"fact_order_category={result['fact_order_category']}, "
                   f"snapshot={result['fact_daily_cancel_snapshot']}")
-        finish_batch(engine, batch_id, "SUCCESS")
         log_step(engine, batch_id, "load", "INFO", "Batch selesai", duration_ms=total())
+        finish_batch(engine, batch_id, "SUCCESS")
         print(f"Selesai dalam {total() / 1000:.1f} detik. Batch {batch_id} = SUCCESS")
     except SystemExit:
         raise
     except Exception as exc:
-        log_step(engine, batch_id, "load", "ERROR", str(exc)[:1000])
+        log_step(engine, batch_id, current_step, "ERROR", str(exc)[:1000])
         finish_batch(engine, batch_id, "FAILED")
         print(f"GAGAL: {exc}")
         sys.exit(1)
